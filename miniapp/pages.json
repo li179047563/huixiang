@@ -1,0 +1,11 @@
+{"pages": [
+  {"path": "pages/login/index"}, {"path": "pages/home/index"},
+  {"path": "pages/chat/index"}, {"path": "pages/rope/index"},
+  {"path": "pages/member/index"}, {"path": "pages/character/create"},
+  {"path": "pages/character/voice"}, {"path": "pages/character/profile"},
+  {"path": "pages/letter/index"}, {"path": "pages/privacy/index"},
+  {"path": "pages/mine/index"}],
+ "tabBar": {"list": [
+  {"pagePath": "pages/home/index", "text": "回响"},
+  {"pagePath": "pages/rope/index", "text": "绳结"},
+  {"pagePath": "pages/mine/index", "text": "我的"}]}}
