@@ -1,11 +1,32 @@
-{"pages": [
-  {"path": "pages/login/index"}, {"path": "pages/home/index"},
-  {"path": "pages/chat/index"}, {"path": "pages/rope/index"},
-  {"path": "pages/member/index"}, {"path": "pages/character/create"},
-  {"path": "pages/character/voice"}, {"path": "pages/character/profile"},
-  {"path": "pages/letter/index"}, {"path": "pages/privacy/index"},
-  {"path": "pages/mine/index"}],
- "tabBar": {"list": [
-  {"pagePath": "pages/home/index", "text": "回响"},
-  {"pagePath": "pages/rope/index", "text": "绳结"},
-  {"pagePath": "pages/mine/index", "text": "我的"}]}}
+{
+  "pages": [
+    { "path": "pages/login/index", "style": { "navigationBarTitleText": "回响" } },
+    { "path": "pages/home/index", "style": { "navigationBarTitleText": "回响" } },
+    { "path": "pages/chat/index", "style": { "navigationBarTitleText": "对话" } },
+    { "path": "pages/rope/index", "style": { "navigationBarTitleText": "绳结" } },
+    { "path": "pages/member/index", "style": { "navigationBarTitleText": "会员" } },
+    { "path": "pages/character/create", "style": { "navigationBarTitleText": "创建角色" } },
+    { "path": "pages/character/voice", "style": { "navigationBarTitleText": "声音克隆" } },
+    { "path": "pages/character/profile", "style": { "navigationBarTitleText": "角色信息" } },
+    { "path": "pages/letter/index", "style": { "navigationBarTitleText": "写信" } },
+    { "path": "pages/privacy/index", "style": { "navigationBarTitleText": "数据与隐私" } },
+    { "path": "pages/mine/index", "style": { "navigationBarTitleText": "我的" } }
+  ],
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "回响",
+    "navigationBarBackgroundColor": "#FFFFFF",
+    "backgroundColor": "#FBFAF8"
+  },
+  "tabBar": {
+    "color": "#8A837C",
+    "selectedColor": "#C96F4A",
+    "backgroundColor": "#FFFFFF",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "回响" },
+      { "pagePath": "pages/rope/index", "text": "绳结" },
+      { "pagePath": "pages/mine/index", "text": "我的" }
+    ]
+  }
+}

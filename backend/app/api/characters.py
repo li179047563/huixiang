@@ -5,6 +5,7 @@ from app.core.deps import current_user
 from app.db import get_db
 from app.models import RoleInstance, User
 from app.schemas import CharacterIn, CharacterOut
+from app.services.entitlement import QuotaExceeded, check_quota
 
 router = APIRouter()
 
@@ -22,6 +23,10 @@ def _validate(body: CharacterIn):
 @router.post("", response_model=CharacterOut, status_code=201)
 def create_character(body: CharacterIn, db: Session = Depends(get_db), user: User = Depends(current_user)):
     _validate(body)
+    try:
+        check_quota(db, user, "characters", 1)
+    except QuotaExceeded as e:
+        raise HTTPException(403, "当前等级角色数量已达上限，升级会员可创建更多")
     c = RoleInstance(owner_id=user.id, **body.model_dump())
     db.add(c); db.commit(); db.refresh(c)
     return _out(c)

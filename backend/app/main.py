@@ -1,5 +1,5 @@
 from fastapi import FastAPI
-from app.api import admin, auth, characters, chat, membership, rope
+from app.api import admin, auth, characters, chat, letters, membership, privacy, rope, voice
 from app.core.config import settings
 
 from app.db import Base, engine
@@ -12,6 +12,9 @@ app.include_router(characters.router, prefix="/api/characters", tags=["character
 app.include_router(chat.router, prefix="/api/chat", tags=["chat"])
 app.include_router(rope.router, prefix="/api/rope", tags=["绳结"])
 app.include_router(membership.router, prefix="/api/membership", tags=["membership"])
+app.include_router(voice.router, prefix="/api/voice", tags=["voice"])
+app.include_router(letters.router, prefix="/api/letters", tags=["letters"])
+app.include_router(privacy.router, prefix="/api/privacy", tags=["privacy"])
 app.include_router(admin.router, prefix="/api/admin", tags=["admin"])
 
 @app.get("/health")

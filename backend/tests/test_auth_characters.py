@@ -1,3 +1,4 @@
+import uuid
 import os
 os.environ["DATABASE_URL"] = "sqlite:///./test.db"
 from fastapi.testclient import TestClient
@@ -6,7 +7,7 @@ from app.main import app
 client = TestClient(app)
 
 def _login():
-    r = client.post("/api/auth/wechat-login", json={"code": "test-code-1", "nickname": "li"})
+    r = client.post("/api/auth/wechat-login", json={"code": f"test-code-{uuid.uuid4()}", "nickname": "li"})
     assert r.status_code == 200, r.text
     return {"Authorization": f"Bearer {r.json()['token']}"}
 

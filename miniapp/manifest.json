@@ -1,0 +1,18 @@
+{
+  "name": "回响",
+  "appid": "",
+  "description": "念念不忘，必有回响。纪念陪伴小程序。",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "",
+    "setting": { "urlCheck": false, "es6": true, "minified": true },
+    "usingComponents": true,
+    "permission": {
+      "scope.record": { "desc": "用于发送语音消息与声音克隆录音" }
+    }
+  },
+  "h5": { "title": "回响", "router": { "mode": "hash" } },
+  "vueVersion": "3"
+}
