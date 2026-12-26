@@ -1,0 +1,70 @@
+/* LogicFlow HtmlNode 节点卡片（DOM 在 Vue scoped 样式之外，故为全局样式） */
+.flow-node-card {
+  width: 204px;
+  height: 66px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  background: #fff;
+  border: 1.5px solid #d7dde6;
+  border-left: 4px solid var(--node-color, #64748b);
+  border-radius: 10px;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.08);
+  font-family: -apple-system, 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  cursor: grab;
+  user-select: none;
+}
+.flow-node-card:active { cursor: grabbing; }
+.flow-node-card.is-error { border-color: #dc2626; box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.18); }
+.flow-node-card.is-warning { border-color: #d97706; box-shadow: 0 0 0 3px rgba(217, 119, 6, 0.16); }
+.flow-node-card.is-running { border-color: #2563eb; box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.22); }
+.flow-node-card.is-ok { border-color: #16a34a; }
+.flow-node-card.is-skipped { opacity: 0.55; }
+.flow-node-card.is-blocked { border-color: #dc2626; background: #fef2f2; }
+
+.flow-node-icon {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  background: var(--node-bg, #f1f5f9);
+  color: var(--node-color, #64748b);
+  font-size: 16px;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.flow-node-main { min-width: 0; flex: 1; }
+.flow-node-title { display: flex; align-items: center; gap: 6px; }
+.flow-node-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: #1e293b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flow-node-sub {
+  margin-top: 3px;
+  font-size: 12px;
+  color: #94a3b8;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.flow-node-status {
+  flex: none;
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  border-radius: 999px;
+  background: #f1f5f9;
+  color: #475569;
+}
+.flow-node-status.is-error, .flow-node-status.is-blocked { background: #fee2e2; color: #b91c1c; }
+.flow-node-status.is-warning { background: #fef3c7; color: #b45309; }
+.flow-node-status.is-running { background: #dbeafe; color: #1d4ed8; }
+.flow-node-status.is-ok { background: #dcfce7; color: #15803d; }

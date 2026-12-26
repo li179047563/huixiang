@@ -18,8 +18,9 @@
       <button
         class="btn-ghost record-btn" :class="{ recording }"
         @touchstart.prevent="startRecord" @touchend.prevent="stopRecord"
+        @mousedown.prevent="startRecord" @mouseup.prevent="stopRecord" @mouseleave="stopRecord"
       >
-        {{ recording ? `录音中 ${recordSeconds}s，松开结束` : '按住录音' }}
+        {{ IS_H5 ? '现场录音（Web 暂不支持）' : recording ? `录音中 ${recordSeconds}s，松开结束` : '按住录音' }}
       </button>
       <view v-if="samplePath" class="sample-row">
         <text class="muted">已录好一段样本</text>
@@ -29,7 +30,7 @@
 
     <view class="card section">
       <text class="section-title">方式二：上传已有录音</text>
-      <button class="btn-ghost" @click="chooseFile">从聊天文件 / 本地选择音频</button>
+      <button class="btn-ghost" @click="chooseFile">{{ IS_H5 ? '从本地选择音频' : '从聊天文件 / 本地选择音频' }}</button>
       <text class="muted">支持 mp3 / wav / m4a 等常见格式</text>
     </view>
 
@@ -66,6 +67,7 @@ import { computed, ref } from 'vue'
 import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { cloneVoice, voiceCloneStatus, synthesizeVoice } from '../../api'
 import { toast } from '../../utils/request'
+import { IS_H5, getRecorderManagerSafe } from '../../utils/platform'
 
 const characterId = ref('')
 const name = ref('TA')
@@ -121,7 +123,10 @@ function startPolling() {
 }
 
 function startRecord() {
-  recorder = uni.getRecorderManager()
+  if (recording.value) return // 触摸与鼠标事件可能先后触发，避免重复启动
+  // H5 的 getRecorderManager 为 unsupported：降级提示，引导用下方上传
+  recorder = getRecorderManagerSafe('Web 版暂不支持现场录音，请用下方上传已有录音')
+  if (!recorder) return
   recorder.onStop((res) => {
     recording.value = false
     clearInterval(timer)
@@ -144,7 +149,19 @@ function stopRecord() {
 }
 
 function chooseFile() {
-  // 微信小程序从聊天记录选文件；H5 端降级提示
+  // #ifdef H5
+  // 浏览器无 chooseMessageFile（微信专有），改用 H5 支持的 chooseFile 选本地音频
+  uni.chooseFile({
+    count: 1,
+    type: 'file',
+    extension: ['mp3', 'wav', 'm4a', 'aac', 'amr'],
+    success: (res) => { samplePath.value = res.tempFiles[0].path },
+    fail: () => {}
+  })
+  return
+  // #endif
+  // #ifndef H5
+  // 微信小程序从聊天记录选文件
   if (uni.chooseMessageFile) {
     uni.chooseMessageFile({
       count: 1,
@@ -156,6 +173,7 @@ function chooseFile() {
   } else {
     toast('当前环境不支持选文件，请用录音方式')
   }
+  // #endif
 }
 
 function playSample() {

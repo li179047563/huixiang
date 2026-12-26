@@ -17,19 +17,41 @@ pages.json / manifest.json / App.vue / main.js   工程入口（平铺结构，U
 pages/          11 个页面（.vue 单文件组件，<script setup>）
 components/     CharacterCard（角色卡）、EmptyState（空状态）
 api/index.js    API 对接层（防御式归一，后端定稿只改这里）
-utils/          request.js（token/401/错误统一处理）、config.js（baseURL）
+utils/          request.js（token/401/错误统一处理）、config.js（baseURL）、platform.js（H5/小程序平台判断与微信专有 API 降级）
 store/          Pinia：user（登录态）、character（角色列表缓存）
 ```
 
-## 启动
+## 启动（Web / H5，当前优先）
+C 端先跑 Web 版本（uni-app H5），浏览器访问，不需要微信开发者工具：
 ```bash
-# 1) 先起后端（仓库根目录 docker compose up -d，或 backend 本地 uvicorn）
-# 2) 安装依赖并编译到微信小程序
+# 1) 先起后端，监听 8000（仓库根目录 docker compose up -d，或 backend 本地 uvicorn）
+# 2) 在 miniapp/ 目录切 Node 版本并装依赖（.nvmrc 为 Node 24；未装先 nvm install）
+nvm use
+npm install
+# 3) 启动 H5 开发服务（vite 端口 5174，/api 代理到 http://localhost:8000，见 vite.config.js）
+npm run dev:h5
+# 4) 浏览器打开 http://localhost:5174
+npm run build:h5           # 生产构建 dist/build/h5
+```
+H5 说明：
+- 登录：浏览器无微信环境，按钮为「进入回响（本地开发）」。首次进入生成随机
+  `dev-h5-<uuid>` 并持久化在 localStorage（key `hx_h5_dev_code`），同一浏览器
+  每次登录是同一账号（后端未配 AppID 时按 `dev-{code}` 派生 openid）；
+  清浏览器站点数据或换浏览器会变成新账号。
+- 降级：录音（`getRecorderManager`）与微信支付（`requestPayment`）为微信专有，
+  H5 下点击只提示暂不支持、不崩溃；声音克隆的选文件改用浏览器本地选文件
+  （`uni.chooseFile`）；会员本地联调走后端 mock 支付。
+- 接口：H5 下 `utils/config.js` 的 `BASE_URL` 置空，请求走同源 `/api` 再由
+  vite proxy 转到后端 8000，所以后端必须先起、且在 8000 端口。
+
+## 启动（微信小程序，后续）
+```bash
+# 1) 先起后端（同上）
+nvm use
 npm install
 npm run dev:mp-weixin      # 产物在 dist/dev/mp-weixin
-# 3) 微信开发者工具导入 dist/dev/mp-weixin，勾选「不校验合法域名」联调本地后端
+# 2) 微信开发者工具导入 dist/dev/mp-weixin，勾选「不校验合法域名」联调本地后端
 npm run build:mp-weixin    # 生产构建 dist/build/mp-weixin
-npm run dev:h5             # H5 调试（/api 走 vite proxy 到 localhost:8000）
 ```
 
 上线前必改：

@@ -1,28 +1,137 @@
+# 回响本地开发基础设施：PostgreSQL(pgvector) / Redis / RustFS(S3 兼容存储)
+#
+# 本地运行方式（Windows + WSL，见 README「本地启动」）：
+#   .\dev.ps1 up        # 只起本文件的基础设施（WSL Docker）
+#   .\dev.ps1 backend   # 后端本机 uv 原生跑，连 localhost:5432/6379/9000
+#   .\dev.ps1 admin     # B 端 nvm/node 原生跑（5173）
+# backend/worker 保留为可选 profile（默认不启动），全 Docker 运行时：
+#   docker compose --profile app up -d
+#
+# 数据全部 bind mount 到 ./backend/data/（postgres/redis/storage），
+# 方便备份与查看；该目录内容已被 .gitignore 忽略（仅保留 .gitkeep）。
+# 注意：旧版 named volume（db_data/minio_data）的数据不会自动迁移过来。
+# 服务名保持 minio（实际镜像为 rustfs）：与已有本地
+# docker-compose.override.yml 兼容，override 保留或删除均可。
+name: huixiang
+
 services:
   db:
     image: pgvector/pgvector:pg16
-    environment: {POSTGRES_USER: huixiang, POSTGRES_PASSWORD: huixiang, POSTGRES_DB: huixiang}
-    ports: ["5432:5432"]
-    volumes: [db_data:/var/lib/postgresql/data]
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: huixiang
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-huixiang}
+      POSTGRES_DB: huixiang
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./backend/data/postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U huixiang -d huixiang"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 10s
+
   redis:
     image: redis:7-alpine
-    ports: ["6379:6379"]
+    restart: unless-stopped
+    # appendonly 持久化，数据落 ./backend/data/redis
+    command: ["redis-server", "--appendonly", "yes"]
+    ports:
+      - "6379:6379"
+    volumes:
+      - ./backend/data/redis:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+  # S3 兼容对象存储。minio 官方镜像已下架，改用 rustfs；
+  # 服务名保持 minio，兼容已有本地 override 与 S3_ENDPOINT=http://minio:9000。
   minio:
-    image: minio/minio:latest
-    command: server /data --console-address ":9001"
-    ports: ["9000:9000", "9001:9001"]
-    volumes: [minio_data:/data]
+    image: rustfs/rustfs:latest
+    restart: unless-stopped
+    command: server /data --address :9000 --console-address :9001
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY:-huixiang}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY:-huixiang-local}
+    ports:
+      - "9000:9000"   # S3 API
+      - "9001:9001"   # Web 控制台
+    volumes:
+      - ./backend/data/storage:/data
+    healthcheck:
+      # rustfs 镜像内有 wget（无 curl），/health 为其健康端点
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9000/health >/dev/null 2>&1 || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+
+  # ---- 可选：全 Docker 运行后端（默认不启动，需 --profile app）----
+  # 本机 uv 原生运行时不要启用本 profile，避免与原生后端抢 8000 端口。
   backend:
+    profiles: ["app"]
     build: ./backend
-    env_file: .env
-    ports: ["8000:8000"]
-    depends_on: [db, redis]
-    volumes: [./backend:/app]
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      # 容器内地址覆盖 .env 的 localhost 版（.env 以本机 uv 运行为准）
+      DATABASE_URL: postgresql+psycopg://huixiang:${POSTGRES_PASSWORD:-huixiang}@db:5432/huixiang
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT: http://minio:9000
+      # Windows/WSL drvfs 下文件事件不可靠，uvicorn --reload 需轮询
+      WATCHFILES_FORCE_POLLING: "true"
+      PYTHONUNBUFFERED: "1"
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    # 启动时 main.py 自动建表 + 幂等 seed（失败不阻断，见 app/seed.py）
+    # reload 排除 data/.venv，避免数据库文件变化与本机 venv 触发反复重载
+    command: >
+      uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      --reload-exclude "data/*" --reload-exclude ".venv/*"
+    healthcheck:
+      test: ["CMD", "python", "-c",
+             "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 20s
+
   worker:
+    profiles: ["app"]
     build: ./backend
-    env_file: .env
-    depends_on: [db, redis]
-    volumes: [./backend:/app]
+    restart: unless-stopped
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: postgresql+psycopg://huixiang:${POSTGRES_PASSWORD:-huixiang}@db:5432/huixiang
+      REDIS_URL: redis://redis:6379/0
+      S3_ENDPOINT: http://minio:9000
+      WATCHFILES_FORCE_POLLING: "true"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - ./backend:/app
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_started
     command: celery -A app.tasks.celery_app worker --loglevel=info
-volumes: {db_data: {}, minio_data: {}}

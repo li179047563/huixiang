@@ -35,8 +35,11 @@
         :class="{ recording }"
         @touchstart.prevent="startRecord"
         @touchend.prevent="stopRecord"
+        @mousedown.prevent="startRecord"
+        @mouseup.prevent="stopRecord"
+        @mouseleave="stopRecord"
       >
-        {{ recording ? '松开发送' : '按住说话' }}
+        {{ IS_H5 ? '语音（Web 暂不支持）' : recording ? '松开发送' : '按住说话' }}
       </button>
       <input
         v-model="draft"
@@ -58,6 +61,7 @@ import {
   openConversation, listMessages, streamMessage, transcribeVoice, synthesizeVoice, normalizeMessage
 } from '../../api'
 import { toast } from '../../utils/request'
+import { IS_H5, getRecorderManagerSafe } from '../../utils/platform'
 
 const characterId = ref('')
 const characterName = ref('对话')
@@ -136,8 +140,11 @@ async function send() {
 
 /* ---- 语音消息：按住录音，松开上传 ---- */
 function startRecord() {
+  if (recording.value) return // 触摸与鼠标事件可能先后触发，避免重复启动
   if (!sessionId.value) return toast('对话尚未连接')
-  recorder = uni.getRecorderManager()
+  // H5 的 getRecorderManager 为 unsupported：降级提示，不崩溃
+  recorder = getRecorderManagerSafe('Web 版暂不支持录音，请先打字聊天')
+  if (!recorder) return
   recorder.onStop(async (res) => {
     recording.value = false
     if (!res.tempFilePath || res.duration < 800) return toast('说话时间太短啦')

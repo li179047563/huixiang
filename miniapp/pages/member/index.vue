@@ -47,6 +47,7 @@ import { ref } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { membershipMe, membershipTiers, createMembershipOrder, mockPay } from '../../api'
 import { toast } from '../../utils/request'
+import { IS_H5 } from '../../utils/platform'
 
 const TIERS = { free: '免费版', member: '会员', premium: '高级会员' }
 const tierName = (t) => TIERS[t] || t
@@ -105,6 +106,10 @@ async function pay() {
       return
     }
     if (!params || !params.paySign) throw new Error('下单成功但未返回支付参数')
+    // H5 无 uni.requestPayment（微信专有）：降级提示；本地联调走上面的 mock 支付
+    if (IS_H5 || typeof uni.requestPayment !== 'function') {
+      throw new Error('Web 版暂不支持微信支付，请在小程序内开通')
+    }
     await new Promise((resolve, reject) => {
       uni.requestPayment({
         provider: 'wxpay',

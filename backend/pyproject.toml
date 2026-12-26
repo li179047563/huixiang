@@ -1,0 +1,34 @@
+# 本机原生运行（uv）：在 backend/ 下 `uv sync` 后 `uv run uvicorn app.main:app --reload`
+# 依赖与 requirements.txt 保持一致（Docker 构建仍用 requirements.txt，改依赖请两处同步）。
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "huixiang-backend"
+version = "0.1.0"
+description = "回响 Huixiang 后端：FastAPI + SQLAlchemy + Celery（纪念陪伴 AI 角色平台）"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.30",
+    "sqlalchemy>=2.0",
+    "alembic>=1.13",
+    "psycopg[binary]>=3.2",
+    "pgvector>=0.3",
+    "redis>=5.0",
+    "celery>=5.4",
+    "pydantic>=2.9",
+    "pydantic-settings>=2.5",
+    "jinja2>=3.1",
+    "litellm>=1.50",
+    "httpx>=0.27",
+    "python-jose[cryptography]>=3.3",
+    "passlib[bcrypt]>=1.7",
+    "pytest>=8.3",
+]
+
+# app 是平铺包（backend/app），显式声明避免 hatchling 自动探测失败；
+# uv sync 会把本项目装进 .venv，`uv run python -m app.seed` 可直接用。
+[tool.hatch.build.targets.wheel]
+packages = ["app"]

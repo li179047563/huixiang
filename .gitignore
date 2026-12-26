@@ -1,6 +1,18 @@
 .env
 __pycache__/
 *.pyc
+.pytest_cache/
+.venv/
 node_modules/
 dist/
 test.db
+
+# 本地基础设施数据（bind mount，见 docker-compose.yml）：
+# 忽略全部内容，仅保留 .gitkeep 占位。
+# 注意不要在 postgres/redis/storage 子目录里放 .gitkeep：
+# postgres initdb 拒绝非空目录，子目录由 docker/dev.ps1 首次启动时创建。
+backend/data/*
+!backend/data/.gitkeep
+
+# 本机专属 compose 覆盖（rustfs/轮询等已纳入主 compose，override 可有可无）
+docker-compose.override.yml
